@@ -1,0 +1,6 @@
+{
+  "name": "Dusty Roads - Hidden Dangers",
+  "description": "Platformer 3D a scorrimento orizzontale ambientato nel Selvaggio West con biomi progressivi, lazo, boss giganti, power-up animali, supporto gamepad e audio Web Audio procedurale.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

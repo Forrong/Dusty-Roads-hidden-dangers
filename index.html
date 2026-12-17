@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dusty Roads - Hidden Dangers</title>
+  <meta name="description" content="Platform/Action 3D in Terza Persona ambientato nel Selvaggio West con biomi progressivi, arene circolari boss, lazo 3D, power-up animali, supporto gamepad e audio Web Audio procedurale." />
+  <meta property="og:title" content="Dusty Roads - Hidden Dangers" />
+  <meta property="og:description" content="Platform/Action 3D in Terza Persona ambientato nel Selvaggio West con biomi progressivi, arene circolari boss e audio procedurale." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-wood: rgba(24, 16, 10, 0.92);
+      --bg-wood-deep: rgba(16, 10, 6, 0.96);
+      --bg-surface: rgba(42, 28, 18, 0.88);
+      --border-brass: rgba(224, 145, 50, 0.38);
+      --border-subtle: rgba(245, 230, 207, 0.14);
+      --text-parchment: #f6ead7;
+      --text-dust: #c7b090;
+      --accent-amber: #e5952f;
+      --accent-amber-bright: #ffb347;
+      --accent-crimson: #cf3d2e;
+      --accent-sage: #4ea860;
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-heading: 'Oswald', Impact, sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a110a;
+      color: var(--text-parchment);
+      font-family: var(--font-body);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 20px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hud-panel {
+      background: var(--bg-wood);
+      border: 1px solid var(--border-brass);
+      border-radius: 10px;
+      padding: 10px 14px;
+      pointer-events: auto;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 220px;
+    }
+
+    .hp-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hp-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dust);
+      margin-right: 4px;
+    }
+
+    .heart-pip {
+      width: 18px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      line-height: 1;
+      color: #cf3d2e;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .heart-pip.lost {
+      color: #4a3525;
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+
+    .meter-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-dust);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(10, 6, 3, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent-sage);
+      transition: width 0.08s linear;
+    }
+
+    .meter-fill.powerup {
+      background: var(--accent-amber);
+    }
+
+    .horseshoe-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-dust);
+    }
+
+    .horseshoe-pips {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .hs-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50% 50% 2px 2px;
+      border: 2px solid #59412b;
+      border-bottom: none;
+      opacity: 0.35;
+      transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hs-pip.filled {
+      border-color: #ffd15c;
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    .hs-ready-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffd15c;
+    }
+
+    .hud-boss {
+      flex: 1;
+      max-width: 420px;
+      background: var(--bg-wood-deep);
+      border: 1px solid rgba(207, 61, 46, 0.7);
+      border-radius: 10px;
+      padding: 10px 16px;
+      text-align: center;
+    }
+
+    .boss-title {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      letter-spacing: 0.05em;
+      color: #ff8e7a;
+      margin-bottom: 6px;
+    }
+
+    .boss-track {
+      height: 12px;
+      background: rgba(15, 6, 4, 0.9);
+      border: 1px solid rgba(255, 142, 122, 0.3);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .boss-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #a62317, #e04f3d);
+      transition: width 0.1s linear;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .score-stack {
+      text-align: right;
+    }
+
+    .score-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-amber-bright);
+      line-height: 1.1;
+    }
+
+    .biome-meta {
+      font-size: 12px;
+      color: var(--text-dust);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .hud-pause-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-brass);
+      background: var(--bg-surface);
+      color: var(--text-parchment);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hud-pause-btn:hover {
+      background: rgba(84, 54, 30, 0.95);
+    }
+
+    #eventBanner {
+      align-self: center;
+      background: rgba(18, 11, 6, 0.9);
+      border: 1px solid var(--accent-amber);
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-family: var(--font-heading);
+      font-size: 22px;
+      letter-spacing: 0.06em;
+      color: var(--accent-amber-bright);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #eventBanner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+    }
+
+    .controls-strip {
+      background: rgba(18, 12, 7, 0.82);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text-dust);
+      white-space: nowrap;
+    }
+
+    /* Overlay Screens */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(16, 10, 6, 0.35) 0%, rgba(12, 8, 4, 0.82) 100%);
+    }
+
+    #screenStart {
+      justify-content: flex-start;
+      padding-left: clamp(24px, 6vw, 88px);
+      background: linear-gradient(90deg, rgba(16, 10, 5, 0.88) 0%, rgba(16, 10, 5, 0.6) 48%, rgba(16, 10, 5, 0.12) 100%);
+    }
+
+    .start-hero {
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .title-kicker {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-amber);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .game-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      line-height: 1.02;
+      color: #fff2dc;
+      text-shadow: 0 4px 0 #4a260c, 0 10px 26px rgba(0, 0, 0, 0.75);
+      text-wrap: balance;
+    }
+
+    .game-subtitle {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: clamp(1.1rem, 2vw, 1.55rem);
+      letter-spacing: 0.1em;
+      color: var(--accent-amber-bright);
+    }
+
+    .start-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-dust);
+      max-width: 46ch;
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 300px;
+    }
+
+    .btn {
+      min-height: 46px;
+      padding: 10px 22px;
+      border-radius: 8px;
+      border: 1px solid var(--border-brass);
+      background: var(--bg-surface);
+      color: var(--text-parchment);
+      font-family: var(--font-heading);
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      white-space: nowrap;
+      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover, .btn.nav-focused {
+      background: rgba(88, 55, 28, 0.96);
+      border-color: var(--accent-amber-bright);
+      transform: translateY(-1px);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent-amber-bright);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e8962e 0%, #b96b14 100%);
+      border-color: #ffca7a;
+      color: #1c0f06;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover, .btn-primary.nav-focused {
+      background: linear-gradient(180deg, #f6a944 0%, #cd791b 100%);
+      border-color: #ffe3b0;
+    }
+
+    .btn-danger {
+      border-color: rgba(207, 61, 46, 0.65);
+      color: #ffb8af;
+    }
+
+    .btn-danger:hover {
+      background: rgba(125, 32, 22, 0.9);
+      border-color: #ff7e70;
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 8px 16px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .start-meta {
+      font-size: 13px;
+      color: var(--text-dust);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Modal Panels */
+    .modal-card {
+      width: min(640px, 94vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-wood-deep);
+      border: 1px solid var(--border-brass);
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 26px;
+      letter-spacing: 0.05em;
+      color: var(--accent-amber-bright);
+    }
+
+    .settings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-parchment);
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--text-dust);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(12, 8, 4, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-dust);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: var(--accent-amber);
+      color: #1c0f06;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 210px;
+    }
+
+    .slider-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .slider-val {
+      width: 44px;
+      text-align: right;
+      font-size: 13px;
+      color: var(--accent-amber-bright);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    /* Records Table */
+    .records-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .records-table th {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-brass);
+      color: var(--text-dust);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .records-table td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .records-table td.num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-amber-bright);
+      font-weight: 700;
+    }
+
+    .records-table td.initials {
+      font-family: var(--font-mono);
+      letter-spacing: 0.14em;
+      font-weight: 700;
+      color: #fff2dc;
+    }
+
+    /* Arcade Initials Entry */
+    .arcade-entry {
+      background: rgba(12, 8, 4, 0.72);
+      border: 1px solid var(--border-brass);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .arcade-slots {
+      display: flex;
+      gap: 14px;
+    }
+
+    .arcade-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slot-arrow {
+      width: 44px;
+      height: 32px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      background: var(--bg-surface);
+      color: var(--text-parchment);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .slot-arrow:hover {
+      border-color: var(--accent-amber);
+    }
+
+    .slot-char {
+      width: 52px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--border-subtle);
+      border-radius: 8px;
+      background: #120b06;
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent-amber-bright);
+      cursor: pointer;
+    }
+
+    .slot-char.active {
+      border-color: var(--accent-amber-bright);
+      background: #28190d;
+    }
+
+    .go-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .go-stat {
+      background: rgba(12, 8, 4, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .go-stat-label {
+      font-size: 12px;
+      color: var(--text-dust);
+    }
+
+    .go-stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent-amber-bright);
+      margin-top: 4px;
+    }
+
+    @media (max-width: 720px) {
+      .hud-top { flex-wrap: wrap; }
+      .setting-row { flex-direction: column; align-items: flex-start; }
+      .controls-strip { font-size: 11px; white-space: normal; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- WebGL Unavailable Fallback -->
+  <div id="webglFallback" class="overlay-screen" hidden>
+    <div class="modal-card">
+      <h2 class="modal-title">WebGL non disponibile</h2>
+      <p style="margin:0;color:var(--text-dust);line-height:1.6;">
+        Il browser o la scheda grafica attuale non supporta WebGL 1 o WebGL 2. Attiva l'accelerazione hardware o aggiorna i driver grafici per avviare Dusty Roads - Hidden Dangers.
+      </p>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" hidden>
+    <div class="hud-top">
+      <div class="hud-panel hud-left">
+        <div class="hp-row" id="hudHpRow" aria-label="Salute"></div>
+        <div class="meter-block">
+          <div class="meter-head">
+            <span>Stamina (Tiro Rapido)</span>
+            <span id="hudStaminaText" class="tabular">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hudStaminaFill" class="meter-fill"></div>
+          </div>
+        </div>
+        <div class="horseshoe-row">
+          <span>Ferri (<span id="hudHorseshoeCount" class="tabular">0</span>/5)</span>
+          <div class="horseshoe-pips" id="hudHorseshoePips"></div>
+        </div>
+        <div id="hudSpecialReady" class="hs-ready-label" hidden>
+          Colpo Speciale Pronto: Spazio / Y
+        </div>
+        <div class="meter-block" id="hudPowerup" hidden>
+          <div class="meter-head">
+            <span id="hudPowerupName">Cavallo</span>
+            <span id="hudPowerupTime" class="tabular">9.0s</span>
+          </div>
+          <div class="meter-track">
+            <div id="hudPowerupFill" class="meter-fill powerup"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-boss" id="hudBoss" hidden>
+        <div class="boss-title" id="hudBossName">Lupo Alpha Gigante</div>
+        <div class="boss-track">
+          <div class="boss-fill" id="hudBossHpFill"></div>
+        </div>
+      </div>
+
+      <div class="hud-panel hud-right">
+        <div class="score-stack">
+          <div class="score-value tabular" id="hudScore">00000</div>
+          <div class="biome-meta">
+            <span id="hudBiome">Ranch Polveroso</span>
+            <span aria-hidden="true"> · </span>
+            <span id="hudCycle">Giorno</span>
+          </div>
+        </div>
+        <button type="button" class="hud-pause-btn" id="btnPause">Pausa</button>
+      </div>
+    </div>
+
+    <div id="eventBanner" aria-live="polite"></div>
+
+    <div class="hud-bottom">
+      <div class="controls-strip" id="controlsHint">
+        WASD / Frecce: Muovi 3D · Spazio: Salto · C / Shift / Ctrl: Accovacciati · J / Z: Spara · K / X: Lazo · 5 Ferri: Spazio / Y Speciale
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="screenStart" class="overlay-screen">
+    <div class="start-hero">
+      <div class="title-kicker">Action Platformer 3D · Terza Persona</div>
+      <div>
+        <h1 class="game-title">DUSTY ROADS</h1>
+        <div class="game-subtitle">HIDDEN DANGERS</div>
+      </div>
+      <p class="start-desc">
+        Esplora in terza persona sentieri rurali, fienili attraversabili, ponti di legno, canyon e praterie notturne. Salta sulle alture, premi <strong style="color:var(--accent-amber-bright);">C / Shift</strong> per accovacciarti e sparare ai serpenti, raccogli 5 ferri di cavallo per il Colpo Speciale e sfida i Boss nelle arene 3D.
+      </p>
+      <div class="menu-actions" id="startMenuActions">
+        <button type="button" class="btn btn-primary" id="btnStart">START</button>
+        <button type="button" class="btn" id="btnSettings">IMPOSTAZIONI</button>
+        <button type="button" class="btn" id="btnRecords">RECORD</button>
+      </div>
+      <div class="start-meta">
+        <span>Tastiera &amp; Gamepad API</span>
+        <span aria-hidden="true">·</span>
+        <span>WebGL Legacy Ottimizzato</span>
+        <span aria-hidden="true">·</span>
+        <span>Audio Procedurale</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="screenSettings" class="overlay-screen" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="settingsHeading">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsHeading">Impostazioni</h2>
+      </div>
+      <div class="settings-grid">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Preset Grafico</span>
+            <span class="setting-desc">Regola risoluzione, particelle e distanza nebbia</span>
+          </div>
+          <div class="segmented" id="optPreset">
+            <button type="button" class="seg-btn" data-val="ultra">Ultra-Low Legacy</button>
+            <button type="button" class="seg-btn" data-val="medium">Medio</button>
+            <button type="button" class="seg-btn" data-val="high">Alto</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Ombre Dinamiche</span>
+            <span class="setting-desc">Disattiva per massime prestazioni su GPU integrate</span>
+          </div>
+          <div class="segmented" id="optShadows">
+            <button type="button" class="seg-btn" data-val="off">Off</button>
+            <button type="button" class="seg-btn" data-val="soft">Morbide</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Anti-Aliasing</span>
+            <span class="setting-desc">Smussamento bordi 3D (ricrea il contesto WebGL)</span>
+          </div>
+          <div class="segmented" id="optAA">
+            <button type="button" class="seg-btn" data-val="off">Off</button>
+            <button type="button" class="seg-btn" data-val="on">On</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Volume Master</span>
+            <span class="setting-desc">Controllo generale e muto istantaneo</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="slider-wrap">
+              <input type="range" id="optVolMaster" min="0" max="100" step="1" />
+              <span class="slider-val tabular" id="valVolMaster">80%</span>
+            </div>
+            <button type="button" class="btn btn-sm" id="optMute">Attivo</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Volume Musica</span>
+            <span class="setting-desc">Accompagnamento country/folk procedurale</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="optVolMusic" min="0" max="100" step="1" />
+            <span class="slider-val tabular" id="valVolMusic">65%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Volume SFX</span>
+            <span class="setting-desc">Sparo, lazo, predatori e power-up animali</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="optVolSfx" min="0" max="100" step="1" />
+            <span class="slider-val tabular" id="valVolSfx">85%</span>
+          </div>
+        </div>
+
+        <div class="setting-row" style="border-bottom:none;padding-bottom:0;">
+          <div class="setting-info">
+            <span class="setting-label">Sensibilità Stick Analogico</span>
+            <span class="setting-desc">Reattività stick sinistro del Gamepad</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="optStickSens" min="50" max="200" step="5" />
+            <span class="slider-val tabular" id="valStickSens">1.0x</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm" id="btnSettingsReset">Predefiniti</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSettingsClose">Salva e Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Records Modal -->
+  <div id="screenRecords" class="overlay-screen" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="recordsHeading">
+      <div class="modal-header">
+        <h2 class="modal-title" id="recordsHeading">Record Top 5</h2>
+      </div>
+      <table class="records-table">
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Iniziali</th>
+            <th>Punteggio</th>
+            <th>Bioma Raggiunto</th>
+          </tr>
+        </thead>
+        <tbody id="recordsTableBody"></tbody>
+      </table>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger btn-sm" id="btnRecordsClear">Azzera Record</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnRecordsClose">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="screenPause" class="overlay-screen" hidden>
+    <div class="modal-card" style="max-width:380px;text-align:center;" role="dialog" aria-labelledby="pauseHeading">
+      <h2 class="modal-title" id="pauseHeading">Gioco in Pausa</h2>
+      <div class="menu-actions" style="max-width:100%;" id="pauseMenuActions">
+        <button type="button" class="btn btn-primary" id="btnResume">Riprendi</button>
+        <button type="button" class="btn" id="btnPauseSettings">Impostazioni</button>
+        <button type="button" class="btn" id="btnRestart">Ricomincia</button>
+        <button type="button" class="btn btn-danger" id="btnQuitMenu">Menù Principale</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="screenGameOver" class="overlay-screen" hidden>
+    <div class="modal-card" style="max-width:480px;" role="dialog" aria-labelledby="goHeading">
+      <div class="modal-header">
+        <h2 class="modal-title" id="goHeading" style="color:#ff8e7a;">Corsa Terminata</h2>
+        <span id="goReason" style="font-size:13px;color:var(--text-dust);">Abbattuto dai predatori</span>
+      </div>
+
+      <div class="go-summary">
+        <div class="go-stat">
+          <div class="go-stat-label">Punteggio Finale</div>
+          <div class="go-stat-val tabular" id="goScore">0</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-label">Bioma Raggiunto</div>
+          <div class="go-stat-val" id="goBiome" style="font-size:16px;">Ranch Polveroso</div>
+        </div>
+      </div>
+
+      <div class="arcade-entry" id="goNewRecordBox" hidden>
+        <div style="font-size:14px;font-weight:600;color:var(--accent-amber-bright);">
+          Nuovo Record Top 5! Inserisci le tue iniziali
+        </div>
+        <div class="arcade-slots">
+          <div class="arcade-slot">
+            <button type="button" class="slot-arrow" data-slot="0" data-dir="1" aria-label="Lettera 1 su">▲</button>
+            <div class="slot-char active" id="initSlot0" data-slot="0">A</div>
+            <button type="button" class="slot-arrow" data-slot="0" data-dir="-1" aria-label="Lettera 1 giù">▼</button>
+          </div>
+          <div class="arcade-slot">
+            <button type="button" class="slot-arrow" data-slot="1" data-dir="1" aria-label="Lettera 2 su">▲</button>
+            <div class="slot-char" id="initSlot1" data-slot="1">A</div>
+            <button type="button" class="slot-arrow" data-slot="1" data-dir="-1" aria-label="Lettera 2 giù">▼</button>
+          </div>
+          <div class="arcade-slot">
+            <button type="button" class="slot-arrow" data-slot="2" data-dir="1" aria-label="Lettera 3 su">▲</button>
+            <div class="slot-char" id="initSlot2" data-slot="2">A</div>
+            <button type="button" class="slot-arrow" data-slot="2" data-dir="-1" aria-label="Lettera 3 giù">▼</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-dust);">
+          Usa Tastiera (A-Z / Frecce) o Gamepad (D-Pad / Stick + A)
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSaveRecord">Salva Record</button>
+      </div>
+
+      <div class="modal-footer" style="justify-content:stretch;">
+        <button type="button" class="btn btn-primary" style="flex:1;" id="btnPlayAgain">Rigioca</button>
+        <button type="button" class="btn" style="flex:1;" id="btnGoMenu">Menù Principale</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r150.1 Lightweight UMD CDN (supports WebGL2 + WebGL1Renderer fallback) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"
+          onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.150.1/three.min.js';document.head.appendChild(s);"></script>
+  <script defer src="./game.js"></script>
+</body>
+</html>
